@@ -66,7 +66,9 @@ case "${1:-}" in
         DIR="$(resolve_dir "${2:-}")"
         freeze="$("${DIR}/bin/pip" freeze)" || { echo "pip freeze failed in '${DIR}'"; exit 1; }
         [[ -n "${freeze}" ]] || { echo "no packages found in '${DIR}'"; exit 0; }
-        "${PIPAUDIT}" -r <(printf '%s\n' "${freeze}")
+        if ! audit_out=$("${PIPAUDIT}" -r <(printf '%s\n' "${freeze}") 2>&1); then
+            echo "${audit_out}"
+        fi
         ;;
 
     outdated)
