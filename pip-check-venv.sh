@@ -4,7 +4,7 @@ set -euo pipefail
 usage() {
     cat <<EOF
 
-Usage: $0 <command> [path]
+Usage: $0 <command> [path] [options]
 
 Commands:
   audit        Check venv packages for known vulnerabilities
@@ -15,9 +15,14 @@ Commands:
 Arguments:
   path         Path to venv directory (default: auto-detect .venv, venv, .)
 
+Options (audit only):
+  --ignore-vuln ID   Ignore given vulnerability ID (repeatable)
+
 Examples:
   $0 audit
   $0 audit /path/to/venv
+  $0 audit --ignore-vuln PYSEC-2026-2132
+  $0 audit .venv --ignore-vuln PYSEC-2026-2132 --ignore-vuln PYSEC-2025-1111
   $0 outdated .venv
 
 EOF
@@ -63,10 +68,26 @@ case "${1:-}" in
         ;;
 
     audit)
-        DIR="$(resolve_dir "${2:-}")"
+        shift
+        dir_arg=""
+        ignore_args=()
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                --ignore-vuln)
+                    [[ -n "${2:-}" ]] || { echo "--ignore-vuln requires an ID"; exit 1; }
+                    ignore_args+=(--ignore-vuln "$2")
+                    shift 2
+                    ;;
+                *)
+                    dir_arg="$1"
+                    shift
+                    ;;
+            esac
+        done
+        DIR="$(resolve_dir "${dir_arg}")"
         freeze="$("${DIR}/bin/pip" freeze)" || { echo "pip freeze failed in '${DIR}'"; exit 1; }
         [[ -n "${freeze}" ]] || { echo "no packages found in '${DIR}'"; exit 0; }
-        if ! audit_out=$("${PIPAUDIT}" -r <(printf '%s\n' "${freeze}") 2>&1); then
+        if ! audit_out=$("${PIPAUDIT}" "${ignore_args[@]}" -r <(printf '%s\n' "${freeze}") 2>&1); then
             echo "${audit_out}"
         fi
         ;;

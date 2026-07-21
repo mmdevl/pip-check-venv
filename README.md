@@ -20,7 +20,7 @@ On first run, the script automatically installs `pip-audit` into its own isolate
 ## Usage
 
 ```
-pip-check-venv <command> [path]
+pip-check-venv <command> [path] [options]
 ```
 
 ### Commands
@@ -36,6 +36,10 @@ pip-check-venv <command> [path]
 
 - `path` — path to venv directory (default: auto-detects `.venv`, then `venv`, then `.`)
 
+### Options (`audit` only)
+
+- `--ignore-vuln ID` — ignore given vulnerability ID, e.g. `PYSEC-2026-2132` (repeatable)
+
 ## Examples
 
 ```bash
@@ -44,6 +48,10 @@ pip-check-venv audit
 
 # Audit a specific venv
 pip-check-venv audit /path/to/.venv
+
+# Audit, ignoring specific vulnerabilities
+pip-check-venv audit --ignore-vuln PYSEC-2026-2132
+pip-check-venv audit .venv --ignore-vuln PYSEC-2026-2132 --ignore-vuln PYSEC-2025-1111
 
 # List outdated packages
 pip-check-venv outdated .venv
